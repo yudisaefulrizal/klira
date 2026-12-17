@@ -1,13 +1,20 @@
 .kebutuhan
 node_modules
 dist
+backend/api/data/migrasi/
 .env
 
 # Cadangan database (berisi data pasien)
 backup/
+data-migrasi-khanza/
 
 # Berkas pribadi/rujukan di dokumen yang tidak ikut repo
+# Surat tugas memuat NIK, arsip SNOMED RF2 melebihi batas 100MB GitHub, kredensial tester PCare
+dokumen/integrasi/registrasi-satusehat/*surat-tugas*
+dokumen/integrasi/registrasi-p-care/consid tester p care.xlsx
+dokumen/integrasi/snomed-ct/*.zip
 dokumen/khanza-dan-perbandingan.pdf
 dokumen/renca-update-hasil-persentasi/
 dokumen/ss-keperawatan-pdf.png
-dokumen/referensi primer/Panduan Pendaftaran PSE Lingkup Privat/
+dokumen/referensi/primer/Panduan Pendaftaran PSE Lingkup Privat/
+dokumen/kepatuhan/kirim-ke-atasan-*/*surat-tugas*

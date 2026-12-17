@@ -2,18 +2,17 @@
   "name": "klira",
   "private": true,
   "workspaces": [
-    "packages/shared",
-    "packages/db",
-    "packages/integrasi",
-    "apps/*"
+    "database",
+    "backend/*",
+    "frontend"
   ],
   "scripts": {
     "lint": "eslint .",
-    "test": "node skrip/dengan-env.mjs node --experimental-vm-modules node_modules/jest/bin/jest.js",
-    "service-dummy": "node dummy-intergrasi/server.mjs",
-    "start": "node skrip/dengan-env.mjs node skrip/start.mjs",
-    "dev": "node skrip/dengan-env.mjs node skrip/dev.mjs",
-    "test:db": "node skrip/dengan-env.mjs node skrip/uji-db.mjs"
+    "test": "node server/dengan-env.mjs node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "service-dummy": "node pengembangan/uji/dummy-integrasi/server.mjs",
+    "start": "node server/dengan-env.mjs node server/start.mjs",
+    "dev": "node server/dengan-env.mjs node server/dev.mjs",
+    "test:db": "node server/dengan-env.mjs node pengembangan/uji/uji-db.mjs"
   },
   "devDependencies": {
     "eslint": "^10.13.0",

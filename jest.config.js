@@ -5,11 +5,11 @@ module.exports = {
   // Uji database hanya aktif melalui npm run test:db.
   maxWorkers: 1,
   testTimeout: 30000,
-  setupFilesAfterEnv: ['<rootDir>/skrip/jest-setelah.mjs'],
+  setupFilesAfterEnv: ['<rootDir>/pengembangan/uji/jest-setelah.mjs'],
   testPathIgnorePatterns: ['/node_modules/', '/dist/'],
   moduleNameMapper: {
-    '^@klira/shared$': '<rootDir>/packages/shared/src/index.js',
-    '^@klira/db$': '<rootDir>/packages/db/src/index.js',
+    '^@klira/shared$': '<rootDir>/backend/aturan/src/index.js',
+    '^@klira/db$': '<rootDir>/database/src/index.js',
   },
   modulePathIgnorePatterns: ['/dist/'],
 };
