@@ -9,7 +9,6 @@
   "scripts": {
     "lint": "eslint .",
     "test": "node server/dengan-env.mjs node --experimental-vm-modules node_modules/jest/bin/jest.js",
-    "service-dummy": "node pengembangan/uji/dummy-integrasi/server.mjs",
     "start": "node server/dengan-env.mjs node server/start.mjs",
     "dev": "node server/dengan-env.mjs node server/dev.mjs",
     "test:db": "node server/dengan-env.mjs node pengembangan/uji/uji-db.mjs"

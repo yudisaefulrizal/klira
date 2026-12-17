@@ -1,14 +1,60 @@
-import { buatAplikasiPcare, KONFIG_PCARE_BAWAAN } from '../../../../pengembangan/uji/dummy-integrasi/p-care/pcare.js';
-import { mulaiDummy, tutupDummy, PORT_PCARE, URL_PCARE } from '../../../../pengembangan/uji/dummy-integrasi/uji-bantu.js';
+import { createCipheriv, createHash } from 'node:crypto';
+import LZString from './lz-string.js';
 import { buatKlienPcare, GalatIntegrasi } from '../index.js';
 import { buatAuthorization, buatSignature, dekripsiRespons } from './kripto.js';
 
-const K = KONFIG_PCARE_BAWAAN;
-let server;
-beforeAll(async () => { server = await mulaiDummy(buatAplikasiPcare(), PORT_PCARE); });
-afterAll(() => tutupDummy(server));
+const K = { baseUrl: 'https://pcare.uji', serviceName: 'pcare-rest', consId: '2112121', secretKey: '1a2b1a2b1a2b', userKey: '1a2b3c1a2b3c', username: 'username-pcare', password: 'password-pcare', appCode: '012' };
+const URL_PCARE = K.baseUrl;
 
-const dasar = { baseUrl: URL_PCARE, serviceName: K.serviceName, consId: K.consId, secretKey: K.secretKey, userKey: K.userKey, username: K.username, password: K.password, appCode: K.appCode };
+function enkripsiRespon(data, consId, secretKey, timestamp) {
+    const kunci = createHash('sha256').update(`${consId}${secretKey}${timestamp}`).digest();
+    const iv = kunci.subarray(0, 16);
+    const cipher = createCipheriv('aes-256-cbc', kunci, iv);
+    const lz = LZString.compressToEncodedURIComponent(JSON.stringify(data));
+    return Buffer.concat([cipher.update(lz, 'utf8'), cipher.final()]).toString('base64');
+}
+
+const RESPON_RUTE = {
+    '/kesadaran': { list: [{ kdSadar: '01', nmSadar: 'Compos mentis' }] },
+    '/peserta/0000039043765': { noKartu: '0000039043765', nama: 'BUDI CONTOH', aktif: true },
+    '/peserta/nik/3201010101800001': { noKartu: '0000039043765', nama: 'BUDI CONTOH', aktif: true },
+    '/poli/fktp/0/100': { list: [{ kdPoli: '001', nmPoli: 'Poli Umum' }] },
+    '/dokter/0/100': { list: [{ kdDokter: '123123', nmDokter: 'dr. Contoh' }] },
+    '/tindakan/kdTkp/10/0/100': { list: [{ kdTindakan: '10102', nmTindakan: 'Perawatan luka' }] },
+    '/diagnosa/A09/0/20': { list: [{ kdDiag: 'A09', nmDiag: 'Diarrhoea' }] },
+    '/obat/dpho/Paracetamol/0/20': { list: [{ kdObat: '00000001', nmObat: 'Paracetamol' }] },
+    '/statuspulang/rawatInap/false': { list: [{ kdStatusPulang: '4', nmStatusPulang: 'Berobat Jalan' }] },
+};
+
+const fetchTiruan = async (url, init = {}) => {
+    const h = init.headers ?? {};
+    const path = url.replace(`${K.baseUrl}/${K.serviceName}`, '');
+    const ts = h['X-Timestamp'];
+    if (h['user_key'] !== K.userKey)
+        return new Response(JSON.stringify({ metaData: { code: 401, message: 'user_key tidak sah' } }), { status: 401 });
+    if (h['X-Signature'] !== buatSignature(K.consId, ts, K.secretKey))
+        return new Response(JSON.stringify({ metaData: { code: 401, message: 'Signature tidak sah' } }), { status: 401 });
+    if (path === '/peserta/9999999999999')
+        return new Response(JSON.stringify({ metaData: { code: 204, message: 'Tidak ada' }, response: null }), { status: 200 });
+    if (init.method === 'POST' && path === '/pendaftaran') {
+        const body = JSON.parse(init.body);
+        if (body.noKartu === '0000039043767')
+            return new Response(JSON.stringify({ metaData: { code: 412, message: 'Validasi' }, response: enkripsiRespon([{ field: 'noKartu', message: 'Tidak aktif' }], K.consId, K.secretKey, ts) }), { status: 412 });
+        return new Response(JSON.stringify({ metaData: { code: 201, message: 'CREATED' }, response: enkripsiRespon({ message: 'A1' }, K.consId, K.secretKey, ts) }), { status: 201 });
+    }
+    if (init.method === 'POST' && path === '/kunjungan/v1')
+        return new Response(JSON.stringify({ metaData: { code: 201, message: 'CREATED' }, response: enkripsiRespon([{ field: 'noKunjungan', message: '0114A0262411Y000001' }], K.consId, K.secretKey, ts) }), { status: 201 });
+    if (init.method === 'POST' && path === '/tindakan/kunjungan')
+        return new Response(JSON.stringify({ metaData: { code: 201, message: 'CREATED' }, response: enkripsiRespon([{ field: 'kdTindakanSK', message: '101' }], K.consId, K.secretKey, ts) }), { status: 201 });
+    if (init.method === 'POST' && path === '/obat/kunjungan')
+        return new Response(JSON.stringify({ metaData: { code: 201, message: 'CREATED' }, response: enkripsiRespon([{ field: 'kdObatSK', message: '201' }], K.consId, K.secretKey, ts) }), { status: 201 });
+    const data = RESPON_RUTE[path];
+    if (!data)
+        return new Response(JSON.stringify({ metaData: { code: 404, message: 'Not Found' } }), { status: 404 });
+    return new Response(JSON.stringify({ metaData: { code: 200, message: 'OK' }, response: enkripsiRespon(data, K.consId, K.secretKey, ts) }), { status: 200 });
+};
+
+const dasar = { baseUrl: URL_PCARE, serviceName: K.serviceName, consId: K.consId, secretKey: K.secretKey, userKey: K.userKey, username: K.username, password: K.password, appCode: K.appCode, fetchFn: fetchTiruan };
 const klien = (ubah = {}) => buatKlienPcare({ ...dasar, ...ubah });
 
 describe('konfigurasi', () => {
@@ -48,7 +94,7 @@ describe('kirimMentah', () => {
 
     it('timestamp baru setiap permintaan', async () => {
         const stempel = [];
-        const fetchFn = (url, init) => { stempel.push(init.headers['X-Timestamp']); return fetch(url, init); };
+        const fetchFn = (url, init) => { stempel.push(init.headers['X-Timestamp']); return fetchTiruan(url, init); };
         let waktu = 1_700_000_000_000;
         const k = klien({ fetchFn, sekarang: () => waktu });
         await k.kirimMentah({ metode: 'GET', jalur: '/kesadaran' }).catch(() => {});
@@ -97,7 +143,7 @@ describe('kripto', () => {
     });
     it('dekripsi menolak timestamp yang salah', async () => {
         const t = String(Math.floor(Date.now() / 1000));
-        const res = await fetch(`${URL_PCARE}/${K.serviceName}/kesadaran`, { headers: { 'X-cons-id': K.consId, 'X-Timestamp': t, 'X-Signature': buatSignature(K.consId, t, K.secretKey), user_key: K.userKey, 'X-Authorization': buatAuthorization(K.username, K.password, K.appCode) } });
+        const res = await fetchTiruan(`${URL_PCARE}/${K.serviceName}/kesadaran`, { headers: { 'X-cons-id': K.consId, 'X-Timestamp': t, 'X-Signature': buatSignature(K.consId, t, K.secretKey), user_key: K.userKey, 'X-Authorization': buatAuthorization(K.username, K.password, K.appCode) } });
         const { response } = await res.json();
         expect(dekripsiRespons(response, K.consId, K.secretKey, t).list[0].kdSadar).toBe('01');
         expect(() => dekripsiRespons(response, K.consId, K.secretKey, String(Number(t) + 1))).toThrow();

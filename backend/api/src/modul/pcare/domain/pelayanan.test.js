@@ -1,16 +1,14 @@
 import { jest } from '@jest/globals';
-import { buatAplikasiPcare, KONFIG_PCARE_BAWAAN } from '../../../../../../pengembangan/uji/dummy-integrasi/p-care/pcare.js';
-import { mulaiDummy, tutupDummy, PORT_PCARE, URL_PCARE } from '../../../../../../pengembangan/uji/dummy-integrasi/uji-bantu.js';
-import { buatKlienPcare } from '@klira/integrasi';
 import { buatLayananPelayananPcare } from './pelayanan.js';
 
-const K = KONFIG_PCARE_BAWAAN;
-let server;
-beforeAll(async () => { server = await mulaiDummy(buatAplikasiPcare(), PORT_PCARE); });
-afterAll(() => tutupDummy(server));
-
 const P = { id: 1 };
-const klien = () => buatKlienPcare({ baseUrl: URL_PCARE, serviceName: K.serviceName, consId: K.consId, secretKey: K.secretKey, userKey: K.userKey, username: K.username, password: K.password, appCode: K.appCode });
+const klien = () => ({
+    cekPeserta: jest.fn(async () => ({ ok: true, data: { aktif: true, nama: 'BUDI CONTOH', noKartu: '0000039043765' } })),
+    kirimPendaftaran: jest.fn(async () => ({ ok: true, noUrut: 'A1' })),
+    kirimKunjungan: jest.fn(async () => ({ ok: true, noKunjungan: '0114A0262411Y000001' })),
+    kirimTindakan: jest.fn(async () => ({ ok: true, kdTindakanSK: '101' })),
+    kirimObat: jest.fn(async () => ({ ok: true, kdObatSK: '201' })),
+});
 
 function buatMock(kunjOverride = {}) {
     const tersimpan = [];
